@@ -177,21 +177,25 @@ The master alarm switch.
 > arm/disarm command that VIGICam doesn't send yet. Use **Alarm Light** and **Alarm Sound** to
 > control what the camera does on a detection; turning both off stops the alarm response.
 
-> Home Assistant refuses to turn Alarm on while both Alarm Light and Alarm Sound are off,
-> with "Turn on Alarm Light or Alarm Sound first", and an automation stops at that step. Turn
-> an output on in the same action as Alarm, or in an earlier step.
+> Home Assistant refuses to turn Alarm on while all the camera's alarm outputs are off (on
+> a C330, which has no siren, that means Alarm Light), with "Turn on this camera's Alarm
+> Light or Alarm Sound first", and an automation stops at that step. Turn an output on in
+> the same action as Alarm, or in an earlier step. Alarm, Alarm Trigger and Alarm Stop are
+> not created on a camera with neither output (e.g. C330i).
 
 > Alarm never stops detection events from firing binary sensors in Home Assistant.
 
 ### Alarm Light
 
 When on, the camera's spotlight flashes when an alarm is triggered. Can be turned off
-independently if you want a sound-only alarm. See [Alarm](#alarm) for the known issue with
+independently if you want a sound-only alarm. Not created on IR-only models, whose model
+number ends in "i" (C330i, C340i). See [Alarm](#alarm) for the known issue with
 the master switch.
 
 ### Alarm Sound
 
 When on, the camera plays its configured alarm sound through its speaker when triggered.
+Only on cameras with a speaker; the C330 and C330i have none.
 Which sound plays (Alarm Tone / Ring Tone / Custom audio) is set in the camera's web UI
 under Active Defence → Sound Alarm → Sound Type. Use the camera's web UI to change
 the sound type; this switch just enables or disables the audio response.
@@ -264,9 +268,9 @@ you don't want a visible indicator that a camera is active.
 ### Privacy Mask
 
 Activates the camera's lens mask — the entire camera image is replaced with a black
-screen. The camera's own video goes black, so the Home Assistant stream and anything
-recording it (an NVR, Frigate) show black too. Turning it off restores the image; the
-stream can take about 10 seconds to catch up.
+screen. The camera's own video goes black, so the Home Assistant stream does too (checked
+on an S245); an NVR or Frigate recording that stream will record black. Turning it off
+restores the image; the stream can take about 10 seconds to catch up.
 
 The switch appears only on cameras that report the lens mask setting. It is the
 whole-picture lens mask, not the privacy areas you can draw on the image in the VIGI app.
@@ -307,7 +311,8 @@ alongside the switches.
 
 Immediately fires the alarm as if a detection event had occurred — light flashes (if
 Alarm Light is on) and/or sound plays (if Alarm Sound is on). The alarm runs for
-`Alarm Sound Repetitions` cycles then stops automatically.
+`Alarm Sound Repetitions` cycles then stops automatically. With every output off it does
+nothing and shows no error.
 
 > This is a **manual test / instant trigger** — it bypasses the master Alarm switch,
 > so it works even if Alarm is off. Useful for testing your alarm setup or triggering
@@ -347,7 +352,8 @@ changes. Tune this to reduce false positives.
 
 ### Alarm Sound Repetitions
 
-Controls how many times the alarm sound plays each time the alarm fires. Default is 5
+Controls how many times the alarm sound plays each time the alarm fires. Only on cameras
+with a speaker. Default is 5
 (~10 seconds total at ~2 seconds per play). Set to 1 for a single short alert, or
 higher for a more persistent alarm.
 
@@ -389,12 +395,14 @@ camera actually reports.
 | Custom | Whatever schedule is configured in the camera's own web UI |
 
 IR-only models show only the options that don't need a white LED: Auto IR, IR Always On,
-Off and Custom (on older firmware, everything but Spotlight Always On and Colour). VIGICam
+Off and Custom. On older firmware they drop Spotlight Always On and Colour
+(motion-triggered); no IR-only camera on that firmware has been seen yet. VIGICam
 recognises them by the "i" at the end of the model number (C330i, C340i), because their
 firmware reports the white-light settings too. Before v0.7.6b4 a C340i showed all seven
-([#78](https://github.com/steveAbratt/VIGICam/issues/78)). If Spotlight or the colour modes
-are missing on a camera that does have a white light, please open an issue with its
-diagnostics.
+([#78](https://github.com/steveAbratt/VIGICam/issues/78)). If the camera is already in a
+white-light mode, that option stays in the list until you change it. If Spotlight or the
+colour modes are missing on a camera that does have a white light, please open an issue with
+its diagnostics.
 
 > **Why the split matters.** On the newer firmware the camera reports *two* night-vision
 > fields: the writable preference and a read-only status saying which emitter is currently
@@ -420,7 +428,8 @@ rather than `select.select_option` (which requires an entity ID).
 
 Controls the camera's white-light spotlight. **The spotlight is not an independent output —
 it *is* a night vision mode**, so this entity works by changing Night Vision Mode, and the
-two always move together.
+two always move together. Not created on IR-only models (C330i, C340i); if your camera
+has a white light and no Spotlight, please open an issue with its diagnostics.
 
 | | Older firmware | Newer firmware (C340 / C350 class) |
 |---|---|---|

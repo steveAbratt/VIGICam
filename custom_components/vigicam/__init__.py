@@ -48,7 +48,7 @@ from .const import (
     REPAIRS_WRONG_CAMERA,
 )
 from .frigate import detect_frigate_camera
-from .hardware import detect_hardware
+from .hardware import detect_hardware, siren_from_reads
 from .coordinator import VIGICoordinator
 from .onvif_events import VIGIOnvifEvents
 from .onvif_port import DEFAULT_ONVIF_PORT, discover_onvif_port
@@ -852,9 +852,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entry, data={**entry.data, "_has_sd_card": has_sd_card}
             )
 
-    hardware = detect_hardware(coordinator.data or {}, entry.data.get("_has_siren", False))
-    if hardware["siren"] and not entry.data.get("_has_siren"):
-        hass.config_entries.async_update_entry(entry, data={**entry.data, "_has_siren": True})
+    # Kept like _has_sd_card, but only from a read that could tell (siren_from_reads), so
+    # a failed speaker read at startup falls back to the last answer instead of hiding a
+    # real siren. Written before the update listener exists, so it cannot cause a reload.
+    hardware = detect_hardware(coordinator.data or {}, entry.data.get("_has_siren"))
+    if siren_from_reads(coordinator.data or {}) is not None and entry.data.get("_has_siren") != hardware["siren"]:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "_has_siren": hardware["siren"]})
 
     # Clear any stale SD card repair issue if the card is now present.
     if has_sd_card:

@@ -77,7 +77,7 @@ async def async_setup_entry(
     entities.extend(
         VIGIAlarmButton(coordinator, data, desc)
         for desc in _ALARM_BUTTONS
-        if desc.supported_fn(coord_data) and hardware_allows(desc.key, data.get("hardware", {}))
+        if desc.supported_fn(coord_data) and hardware_allows(desc.key, data["hardware"])
     )
 
     if entities:

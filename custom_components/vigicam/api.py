@@ -140,9 +140,7 @@ _POLL_READS: dict[str, tuple[str, str]] = {
     "microphone": ("audio_config", "microphone"),
     "tamper": ("tamper_detection", "tamper_det"),
     "network": ("network", "wan"),
-    # The section is lens_mask_info. "lens_mask" was refused (-40106 or empty) on every
-    # camera on record (S245, C340, C350, C540, C330, C330I), leaving the Privacy Mask
-    # switch out (#120). lens_mask_info is verified on the S245.
+    # lens_mask_info: "lens_mask" is refused on every camera tried (#120; PROTOCOL.md).
     "lens_mask": ("lens_mask", "lens_mask_info"),
     "target_track": ("target_track", "target_track_info"),
     "presets": ("preset", "preset"),

@@ -21,7 +21,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import VIGIEntity
-from .hardware import hardware_allows
+from .hardware import alarm_has_output, hardware_allows
 from .openapi import VIGIOpenAPIError
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,31 +48,12 @@ class VIGISwitchDescription(SwitchEntityDescription):
     openapi_get_method: str | None = None
     # Checked before turning on, as (allowed_fn, fresh_read_fn, translation_key):
     # allowed_fn(data, keys switched on in the last poll interval, entry_data["hardware"])
-    # -> False refuses with
-    # that translated exception rather than sending a write that would do nothing. It is
-    # re-checked against fresh_read_fn's data before refusing, since the last poll may
-    # predate a sibling switch turned on moments ago.
+    # -> False refuses with that translated exception rather than sending a write that
+    # would do nothing. It is re-checked against fresh_read_fn's data before refusing,
+    # since the last poll may predate a sibling switch turned on moments ago.
     turn_on_guard: tuple[
         Callable[[dict, set[str], dict], bool], Callable[[VIGICamera], Any], str
     ] | None = None
-
-
-def _alarm_has_output(data: dict, recently_on: set[str], hardware: dict) -> bool:
-    """The Alarm master only arms the camera's alarm: with Alarm Light and Alarm Sound
-    both off it stores "on" and does nothing (#79, C540S and C350; the camera's own web
-    page behaves the same). Firmware without the separate outputs is not blocked, and
-    any value other than "off" counts as on.
-    """
-    if recently_on & {"light_alarm", "sound_alarm"}:
-        return True
-    alarm = data.get("alarm", {})
-    # Only outputs the camera physically has: a C330 reports its absent siren as "on".
-    outputs = [
-        alarm[k]
-        for k, hw in (("light_alarm_enabled", "light_alarm"), ("sound_alarm_enabled", "sound_alarm"))
-        if k in alarm and hardware_allows(hw, hardware)
-    ]
-    return not outputs or any(v != "off" for v in outputs)
 
 
 async def _read_alarm(api: VIGICamera) -> dict:
@@ -191,7 +172,7 @@ SWITCHES: tuple[VIGISwitchDescription, ...] = (
         turn_on_fn=lambda api: api.set_alarm(True),
         turn_off_fn=lambda api: api.set_alarm(False),
         supported_fn=lambda d: bool(d.get("alarm")),
-        turn_on_guard=(_alarm_has_output, _read_alarm, "alarm_needs_output"),
+        turn_on_guard=(alarm_has_output, _read_alarm, "alarm_needs_output"),
     ),
     VIGISwitchDescription(
         key="light_alarm",
@@ -300,7 +281,7 @@ async def async_setup_entry(
     data = hass.data[DOMAIN][entry.entry_id]
     coordinator = data["coordinator"]
     coord_data = coordinator.data or {}
-    hardware = data.get("hardware", {})
+    hardware = data["hardware"]
 
     def wanted(desc: VIGISwitchDescription) -> bool:
         return desc.supported_fn(coord_data) and hardware_allows(desc.key, hardware)
@@ -413,7 +394,7 @@ class VIGISwitch(VIGIEntity, SwitchEntity):
 
     async def _check_turn_on_guard(self) -> None:
         allowed_fn, fresh_read_fn, translation_key = self.entity_description.turn_on_guard
-        hardware = self._entry_data.get("hardware", {})
+        hardware = self._entry_data["hardware"]
         if allowed_fn(self.coordinator.data or {}, self._recently_on(), hardware):
             return
         try:

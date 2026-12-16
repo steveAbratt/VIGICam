@@ -22,7 +22,6 @@ from .const import (
     PRE_NIGHT_VISION_WHITE_LED_MODES,
 )
 from .entity import VIGIEntity
-from .hardware import hardware_allows
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -131,7 +130,7 @@ class VIGINightVisionSelect(VIGIEntity, SelectEntity):
 
     def __init__(self, coordinator, entry_data) -> None:
         super().__init__(coordinator, entry_data)
-        self._white = hardware_allows("spotlight", entry_data.get("hardware", {}))
+        self._white = entry_data["hardware"]["white_light"]
 
     @property
     def _unique_id_suffix(self) -> str:
