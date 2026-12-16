@@ -103,7 +103,7 @@ async def async_get_config_entry_diagnostics(
                 # Live value: None means no storage read has answered yet.
                 "has_sd_card": coordinator.has_sd_card if coordinator else data.get("has_sd_card"),
                 "has_frigate": bool(data.get("has_frigate")),
-                # Which alarm and white-light entities exist (hardware.py).
+                # Decided once at setup; does not follow later reads (hardware.py).
                 "hardware": data.get("hardware"),
                 # The coordinator's refreshed copy, not entry_data's setup-time snapshot.
                 "preset_count": len(getattr(coordinator, "presets", None) or []) if coordinator else 0,

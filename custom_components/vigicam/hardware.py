@@ -9,8 +9,8 @@ from __future__ import annotations
 import re
 import urllib.parse
 
-# The model number itself ends in "I" (C330I, C340I), not just the rest of the name.
-# Only matched on the URL-decoded model.
+# The model number itself ends in "I" (C330I, C340I): "C230I Mini" is IR-only, "C440 Mini"
+# is not.
 _IR_ONLY_MODEL = re.compile(r"\b[A-Z]+\d+I\b", re.I)
 
 # Which hardware each entity key needs; any one listed is enough. Unlisted keys need none.
@@ -28,14 +28,17 @@ _NEEDS: dict[str, tuple[str, ...]] = {
 }
 
 
-def siren_from_reads(data: dict) -> bool | None:
+def siren_from_reads(data: dict, combined: bool) -> bool | None:
     """True with a speaker, False without, None when this read can't tell.
 
     Firmware reports the sound-alarm settings on every model; only cameras with a speaker
-    answer the speaker read. Speaker and microphone are one module (audio_config), so a
-    microphone answer beside an empty speaker means no speaker (C330, C330i: #76), while
-    both empty is a failed read.
+    answer the speaker read. Only a combined read decides: there the speaker and
+    microphone sections arrive in one reply, so a microphone beside no speaker means no
+    speaker (C330, C330i: #76). Read one module at a time, the speaker request can fail
+    alone, and a lone reply can carry a bare status that looks like an answer.
     """
+    if not combined:
+        return None
     if data.get("speaker"):
         return True
     if data.get("microphone"):
@@ -51,18 +54,20 @@ def has_white_light(data: dict) -> bool:
     return not _IR_ONLY_MODEL.search(model)
 
 
-def detect_hardware(data: dict, siren_remembered: bool | None = None) -> dict[str, bool]:
-    """The camera's outputs. When this start's read can't tell about the siren, use the
-    last answer; with none, assume one, since hiding a real siren is worse than showing
-    a switch that does nothing."""
-    siren = siren_from_reads(data)
+def detect_hardware(
+    data: dict, combined: bool, siren_remembered: bool | None = None
+) -> tuple[dict[str, bool], bool]:
+    """The camera's outputs, and whether this read decided the siren (so it is worth
+    remembering). When it can't tell, use the last answer; with none, assume a siren,
+    since hiding a real one is worse than showing a switch that does nothing."""
+    siren = siren_from_reads(data, combined)
+    decided = siren is not None
     if siren is None:
         siren = True if siren_remembered is None else siren_remembered
-    return {"siren": siren, "white_light": has_white_light(data)}
+    return {"siren": siren, "white_light": has_white_light(data)}, decided
 
 
 def hardware_allows(key: str, hardware: dict[str, bool]) -> bool:
-    """Whether the entity with this key has hardware to act on."""
     needs = _NEEDS.get(key)
     return needs is None or any(hardware[h] for h in needs)
 

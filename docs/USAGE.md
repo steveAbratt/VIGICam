@@ -175,11 +175,13 @@ The master alarm switch.
 > ([#79](https://github.com/steveAbratt/VIGICam/issues/79)). The switch changes in Home
 > Assistant, but the camera's own Arm setting doesn't follow — the camera uses a separate
 > arm/disarm command that VIGICam doesn't send yet. Use **Alarm Light** and **Alarm Sound** to
-> control what the camera does on a detection; turning both off stops the alarm response.
+> control what the camera does on a detection (whichever of the two your camera has); turning
+them off stops the alarm response.
 
 > Home Assistant refuses to turn Alarm on while all the camera's alarm outputs are off (on
 > a C330, which has no siren, that means Alarm Light), with "Turn on this camera's Alarm
-> Light or Alarm Sound first", and an automation stops at that step. Turn an output on in
+> Light or Alarm Sound first (whichever it has). With them off, the Alarm switch has no
+> effect.", and an automation stops at that step. Turn an output on in
 > the same action as Alarm, or in an earlier step. Alarm, Alarm Trigger and Alarm Stop are
 > not created on a camera with neither output (e.g. C330i).
 
@@ -268,8 +270,8 @@ you don't want a visible indicator that a camera is active.
 ### Privacy Mask
 
 Activates the camera's lens mask — the entire camera image is replaced with a black
-screen. The camera's own video goes black, so the Home Assistant stream does too (checked
-on an S245); an NVR or Frigate recording that stream will record black. Turning it off
+screen. The camera's own video goes black, so Home Assistant's picture does too (checked
+on an S245), and an NVR or Frigate recording the stream should record black as well. Turning it off
 restores the image; the stream can take about 10 seconds to catch up.
 
 The switch appears only on cameras that report the lens mask setting. It is the
@@ -311,8 +313,8 @@ alongside the switches.
 
 Immediately fires the alarm as if a detection event had occurred — light flashes (if
 Alarm Light is on) and/or sound plays (if Alarm Sound is on). The alarm runs for
-`Alarm Sound Repetitions` cycles then stops automatically. With every output off it does
-nothing and shows no error.
+`Alarm Sound Repetitions` cycles then stops automatically. With every output off it has
+nothing to set off. Not created on cameras with no alarm output (e.g. C330i).
 
 > This is a **manual test / instant trigger** — it bypasses the master Alarm switch,
 > so it works even if Alarm is off. Useful for testing your alarm setup or triggering
@@ -428,8 +430,8 @@ rather than `select.select_option` (which requires an entity ID).
 
 Controls the camera's white-light spotlight. **The spotlight is not an independent output —
 it *is* a night vision mode**, so this entity works by changing Night Vision Mode, and the
-two always move together. Not created on IR-only models (C330i, C340i); if your camera
-has a white light and no Spotlight, please open an issue with its diagnostics.
+two always move together. Not created on IR-only models (C330i, C340i); see
+[Night Vision Mode](#night-vision-mode).
 
 | | Older firmware | Newer firmware (C340 / C350 class) |
 |---|---|---|
@@ -562,8 +564,8 @@ enabled via its settings gear icon.
 | **Auto Exposure Anti-flicker** | Prevents flicker caused by artificial lighting at 50 or 60 Hz |
 | **Backlight Compensation** | Improves visibility of subjects in front of bright backgrounds |
 | **Lens Distortion Correction** | Corrects the barrel distortion from wide-angle lenses |
-| **Full Colour People Enhance** | AI enhancement for person subjects in full-colour (spotlight) night mode |
-| **Full Colour Vehicle Enhance** | AI enhancement for vehicle subjects in full-colour (spotlight) night mode |
+| **Full Colour People Enhance** | AI enhancement for person subjects in full-colour (spotlight) night mode. Not on IR-only models (C330i, C340i) |
+| **Full Colour Vehicle Enhance** | AI enhancement for vehicle subjects in full-colour (spotlight) night mode. Not on IR-only models (C330i, C340i) |
 
 ### Select entities
 

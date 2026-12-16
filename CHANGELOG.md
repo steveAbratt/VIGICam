@@ -12,8 +12,10 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## [0.7.6b4] - 2026-12-16
 
-> **Restart Home Assistant after updating, then delete any VIGICam entities listed as "no
-> longer provided"** (device page → the entity → Settings → Delete).
+> **Restart Home Assistant after updating.** Once each camera is back online and its other
+> entities work, delete any alarm, Spotlight or Full Colour Enhance entity still listed as
+> "no longer provided" (device page → the entity → Settings → Delete). If a whole camera's
+> entities show it, the camera wasn't reachable: don't delete them.
 >
 > **A Privacy Mask switch should now appear** (confirmed on an InSight S245; if it doesn't
 > on yours, please add diagnostics to [#120](https://github.com/steveAbratt/VIGICam/issues/120)).
@@ -41,8 +43,8 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
   ([#76](https://github.com/steveAbratt/VIGICam/discussions/76),
   [#78](https://github.com/steveAbratt/VIGICam/issues/78)). A camera without a speaker is
   recognised by its audio settings; an IR-only one only by the "i" at the end of its model
-  number, since its own data doesn't say. If the audio read fails at startup, VIGICam uses
-  the last answer, or keeps the siren controls if it has none.
+  number, since its own data doesn't say. If the camera's settings can't be read together
+  at startup, VIGICam uses the last answer, or keeps the siren controls if it has none.
 
 - **The Privacy Mask switch now appears.** VIGICam asked the camera for its lens mask
   under the wrong name. Every camera on record refused it, so the switch was quietly left

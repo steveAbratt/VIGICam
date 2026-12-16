@@ -43,10 +43,11 @@ VIGICam's Configure dialog and it keeps only the hardware controls — see
 | VIGI C340 / C340i | Working, same night-vision caveat as the C350. Firmware 3.0.0 (Build 231229) needs **v0.7.5 or later** to be added and to get detection events ([#110](https://github.com/steveAbratt/VIGICam/pull/110)). The C340i has no white LED; from **v0.7.6b4** it no longer shows a Spotlight, Alarm Light, Full Colour Enhance or the white-light night vision modes ([#78](https://github.com/steveAbratt/VIGICam/issues/78)) | [@bcdaus](https://github.com/steveAbratt/VIGICam/issues/78) |
 | VIGI C540S | Streams and reads correctly; the master **Alarm** switch does not arm the camera ([#79](https://github.com/steveAbratt/VIGICam/issues/79)) — use Alarm Light and Alarm Sound instead | [@domdulez](https://github.com/steveAbratt/VIGICam/issues/79) |
 | VIGI C330 | Working, tested on v0.7.6b3. Has a light alarm but no siren; from **v0.7.6b4** Alarm Sound and Alarm Sound Repetitions are no longer shown | [@BruceTheLoon](https://github.com/steveAbratt/VIGICam/discussions/76) |
-| VIGI C330i | Working, tested on v0.7.6b3. IR-only, with no siren or white light, so no alarm outputs; from **v0.7.6b4** the alarm switches and buttons, Spotlight and white-light night vision modes are no longer shown | [@BruceTheLoon](https://github.com/steveAbratt/VIGICam/discussions/76) |
+| VIGI C330i | Working, tested on v0.7.6b3. IR-only, with no siren or white light, so no alarm outputs; from **v0.7.6b4** the alarm switches and buttons, Alarm Sound Repetitions, Spotlight, Full Colour Enhance and white-light night vision modes are no longer shown | [@BruceTheLoon](https://github.com/steveAbratt/VIGICam/discussions/76) |
 
 Other VIGI and InSight models using the same local HTTPS API should work. Entities are
-created dynamically — only capabilities the camera actually reports appear in HA.
+created dynamically — only capabilities the camera actually reports appear in HA, and
+alarm and white-light controls are left out on cameras without that hardware (see USAGE).
 
 **Tested a model that isn't listed?** Please say so in
 [the discussion](https://github.com/steveAbratt/VIGICam/discussions/76) — and if something

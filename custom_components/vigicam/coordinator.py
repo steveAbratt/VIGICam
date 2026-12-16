@@ -64,6 +64,9 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # None until a storage read answers (live value and diagnostics only). The setup
         # SD listener deliberately uses a bool baseline: see _on_coordinator_update.
         self.has_sd_card: bool | None = None
+        # Whether the last poll came from one combined read, where the speaker and
+        # microphone sections answer together (hardware.siren_from_reads).
+        self.read_combined = False
         self.has_openapi = has_openapi
         self.openapi: VIGIOpenAPI | None = openapi
         self.presets: list[dict] = []
@@ -147,6 +150,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.async_update_listeners()
 
     async def _fetch_all(self) -> dict[str, Any]:
+        self.read_combined = False
         batched = await self._fetch_batched() if self._batch_reads else None
         if batched is None:
             results, answered = await self._fetch_each()
@@ -255,6 +259,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if not self.presets or self._preset_refresh_counter >= _PRESET_REFRESH_TICKS:
                 self._preset_refresh_counter = 0
                 self.presets = await self.camera.get_presets()
+        self.read_combined = True
         return {key: got.get(key, {}) for key in keys if key != "presets"}, set(got)
 
     def _batch_refused(self, reason: str) -> None:
