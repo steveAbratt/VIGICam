@@ -18,13 +18,11 @@ from .const import (
     DOMAIN,
     NIGHT_VISION_MODES,
     PRE_NIGHT_VISION_MODES,
+    LEGACY_NIGHT_VISION_WHITE_LED_MODES,
     PRE_NIGHT_VISION_WHITE_LED_MODES,
 )
 from .entity import VIGIEntity
-from .hardware import has_white_light
-
-# Legacy night_vision_mode values that light the white LED.
-_LEGACY_WHITE_MODES = frozenset({"wtl_night_vision", "human_triggered_color"})
+from .hardware import hardware_allows
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -131,6 +129,10 @@ class VIGINightVisionSelect(VIGIEntity, SelectEntity):
 
     _attr_name = "Night Vision Mode"
 
+    def __init__(self, coordinator, entry_data) -> None:
+        super().__init__(coordinator, entry_data)
+        self._white = hardware_allows("spotlight", entry_data.get("hardware", {}))
+
     @property
     def _unique_id_suffix(self) -> str:
         return "night_vision"
@@ -143,28 +145,20 @@ class VIGINightVisionSelect(VIGIEntity, SelectEntity):
     def _modes(self) -> dict[str, str]:
         """The value→label map this camera's firmware uses."""
         switch = self._image_switch
-        white = has_white_light(self.coordinator.data or {})
-        if "pre_night_vision_mode" not in switch:
-            if white:
-                return NIGHT_VISION_MODES
-            modes, mode_key, white_modes = dict(NIGHT_VISION_MODES), "night_vision_mode", _LEGACY_WHITE_MODES
-        else:
-            modes, mode_key, white_modes = (
-                dict(PRE_NIGHT_VISION_MODES), "pre_night_vision_mode", PRE_NIGHT_VISION_WHITE_LED_MODES
-            )
-            # Some models without a white LED report no intensity control either.
-            if "wtl_intensity_level" not in switch:
-                white = False
-        # IR-only models (C330i, C340i) offer only the IR-side modes.
-        if not white:
-            for key in white_modes:
-                modes.pop(key, None)
+        legacy = "pre_night_vision_mode" not in switch
+        all_modes, white_modes = (
+            (NIGHT_VISION_MODES, LEGACY_NIGHT_VISION_WHITE_LED_MODES) if legacy
+            else (PRE_NIGHT_VISION_MODES, PRE_NIGHT_VISION_WHITE_LED_MODES)
+        )
+        # The intensity probe is kept from #85; no camera on record lacks the field.
+        if self._white and (legacy or "wtl_intensity_level" in switch):
+            return dict(all_modes)
+        modes = {k: v for k, v in all_modes.items() if k not in white_modes}
         # Never hide the mode the camera is actually in — if the capability
         # probe is wrong, showing an extra option beats a blank dropdown.
-        all_modes = NIGHT_VISION_MODES if mode_key == "night_vision_mode" else PRE_NIGHT_VISION_MODES
-        current = switch.get(mode_key)
+        current = switch.get(self._mode_key)
         if current in all_modes:
-            modes.setdefault(current, all_modes[current])
+            modes[current] = all_modes[current]
         return modes
 
     @property

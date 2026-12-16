@@ -12,11 +12,21 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ## [0.7.6b4] - 2026-12-16
 
-> **Privacy Mask switch now appears on most cameras.** It was missing before.
+> **A Privacy Mask switch now appears on most cameras.** It blacks out the whole picture,
+> so check it isn't exposed to voice assistants or caught by "all switches" automations
+> unless you want that.
 >
-> **On IR-only cameras (C330i, C340i…) and cameras without a siren, some switches are no
-> longer created.** Home Assistant will list them as "no longer provided". Delete them from
-> the device page, and check no automation or dashboard uses them.
+> **Controls for hardware a camera doesn't have are removed:**
+> - **IR-only models (C330i, C340i):** the Spotlight light, Alarm Light, Full Colour
+>   People/Vehicle Enhance, and the white-light Night Vision Mode options.
+> - **Cameras with no siren (no Speaker Volume control, e.g. C330, C330i):** Alarm Sound and
+>   Alarm Sound Repetitions.
+> - **Cameras with neither:** the master Alarm switch and the Alarm Trigger and Alarm Stop
+>   buttons.
+>
+> Home Assistant lists removed entities as "no longer provided": delete them from the device
+> page. Check that no automation, script or dashboard uses them or selects a removed Night
+> Vision option. On a C330, the master Alarm now needs Alarm Light on, as it has no siren.
 >
 > Restart Home Assistant after updating.
 
@@ -28,25 +38,31 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
   Spotlight and full-colour night vision modes with no white light
   ([#76](https://github.com/steveAbratt/VIGICam/discussions/76),
   [#78](https://github.com/steveAbratt/VIGICam/issues/78)).
-  - **Alarm Sound** appears only if the camera answers its speaker settings, the same
-    test the speaker volume and mute controls already use.
-  - **Alarm Light**, **Spotlight** and the white-light **Night Vision** modes are left out
-    on IR-only models, whose model number ends in "i" (C330i, C340i). The camera's own data
-    doesn't say whether it has a white light, so the model name is the only reliable sign.
-  - The master **Alarm** switch is left out when the camera has neither. Its "turn on
-    Alarm Light or Alarm Sound first" check now ignores an output the camera doesn't have.
+  - **Alarm Sound** and **Alarm Sound Repetitions** appear only if the camera answers its
+    speaker settings, the same test the speaker volume and mute controls already use. Once
+    a camera has answered, a failed read at a later start no longer hides them.
+  - **Alarm Light**, **Spotlight**, **Full Colour People/Vehicle Enhance** and the
+    white-light **Night Vision** modes are left out on IR-only models, whose model number
+    ends in "i" (C330i, C340i). The camera's own data doesn't say whether it has a white
+    light, so the model name is the only sign found so far.
+  - The master **Alarm** switch and the **Alarm Trigger** and **Alarm Stop** buttons are
+    left out when the camera has neither. The "turn on Alarm Light or Alarm Sound first"
+    check now ignores an output the camera doesn't have.
+  - Diagnostics now show what VIGICam decided the camera has (`hardware`).
 
-- **The Privacy Mask switch appears again.** VIGICam asked the camera for its lens mask
-  under the wrong name. The camera refused it, so the switch was quietly left out on
-  most cameras. It now reads and writes the right setting, checked on an InSight S245: the
-  whole picture goes black while it's on
+- **The Privacy Mask switch now appears.** VIGICam asked the camera for its lens mask
+  under the wrong name. Every camera on record refused it (S245, C340, C350, C540, C330,
+  C330i), so the switch was quietly left out. It now reads and writes the right setting,
+  checked on an InSight S245: the whole picture goes black while it's on
   ([#120](https://github.com/steveAbratt/VIGICam/issues/120), thanks to @carellerac).
 
 ### Docs
 
 - VIGI C330 and C330i added to Tested Cameras, thanks to @BruceTheLoon.
-- Privacy Mask: says when the switch appears, and that it is the whole-picture mask, not the
-  drawn privacy areas.
+- Privacy Mask: says when the switch appears, that it is the whole-picture mask, not the
+  drawn privacy areas, and that the stream goes black too.
+- Night Vision Mode: IR-only models now show only the IR-side options.
+- PROTOCOL: the lens mask section name and what was found testing it.
 
 ## [0.7.6b3] - 2026-11-12
 

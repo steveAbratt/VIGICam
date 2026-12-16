@@ -38,7 +38,7 @@ from .const import (
     PRE_SPOTLIGHT_ON_MODE,
 )
 from .entity import VIGIEntity
-from .hardware import has_white_light
+from .hardware import hardware_allows
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -69,9 +69,8 @@ async def async_setup_entry(
 ) -> None:
     data = hass.data[DOMAIN][entry.entry_id]
     coordinator = data["coordinator"]
-    coord_data = coordinator.data or {}
-    image_switch = coord_data.get("image_switch", {})
-    if not has_white_light(coord_data):
+    image_switch = (coordinator.data or {}).get("image_switch", {})
+    if not hardware_allows("spotlight", data.get("hardware", {})):
         return
     if "wtl_intensity_level" in image_switch or "night_vision_mode" in image_switch:
         async_add_entities([VIGISpotlight(coordinator, data)])

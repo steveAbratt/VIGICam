@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
 from .entity import VIGIEntity
+from .hardware import hardware_allows
 from .onvif_ptz import BUTTON_MOVE_S, DEFAULT_SPEED
 
 
@@ -76,7 +77,7 @@ async def async_setup_entry(
     entities.extend(
         VIGIAlarmButton(coordinator, data, desc)
         for desc in _ALARM_BUTTONS
-        if desc.supported_fn(coord_data)
+        if desc.supported_fn(coord_data) and hardware_allows(desc.key, data.get("hardware", {}))
     )
 
     if entities:

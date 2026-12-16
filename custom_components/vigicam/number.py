@@ -13,6 +13,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .api import VIGICamera
 from .const import CONF_FEATURE_IMAGE_CONTROLS, DEFAULT_FEATURE_IMAGE_CONTROLS, DOMAIN
 from .entity import VIGIEntity
+from .hardware import hardware_allows
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -109,7 +110,7 @@ async def async_setup_entry(
     entities = [
         VIGINumber(coordinator, data, desc)
         for desc in NUMBERS
-        if desc.supported_fn(coord_data)
+        if desc.supported_fn(coord_data) and hardware_allows(desc.key, data.get("hardware", {}))
     ]
 
     if entry.options.get(CONF_FEATURE_IMAGE_CONTROLS, DEFAULT_FEATURE_IMAGE_CONTROLS):

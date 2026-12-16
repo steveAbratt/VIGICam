@@ -102,7 +102,7 @@ instead of about twelve). Probed 2026-10-28 on a VIGI C540V and an InSight S245:
  "device_info": {"name": "basic_info"},
  "image": {"name": ["switch", "common"]},
  "harddisk_manage": {"table": "hd_info"},
- "lens_mask": {"name": "lens_mask"}}
+ "lens_mask": {"name": "lens_mask_info"}}
 ```
 
 - Every module's data is identical to asking for it alone.
@@ -110,6 +110,12 @@ instead of about twelve). Probed 2026-10-28 on a VIGI C540V and an InSight S245:
   batch; the others are unaffected, and the top-level `error_code` is `0`. An unknown
   module name does the same.
 - Tapo's `{"method": "multipleRequest", …}` is refused with `-40105`.
+- The lens mask section is `lens_mask_info`, answering `{"enabled": "on"|"off"}`. Asking for
+  `lens_mask/lens_mask` is refused (`-40106` alone, `{}` in a batch) on every camera on
+  record. Probed on the S245 on 2026-12-16: setting `enabled` on blanks the whole picture
+  (overlay text 镜头遮蔽中, "lens masked"); after turning it off the stream takes about 10 s
+  to return. OpenAPI `getPrivacyMask` (`enabled`, `cover_type`) did not follow it: it is
+  the drawn privacy areas, not the lens mask.
 - C540V: 0.33 s for the batch against 2.3 s for the same reads one at a time; S245:
   0.2 s against 1.5 s.
 

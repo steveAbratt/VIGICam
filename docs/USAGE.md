@@ -264,8 +264,9 @@ you don't want a visible indicator that a camera is active.
 ### Privacy Mask
 
 Activates the camera's lens mask — the entire camera image is replaced with a black
-screen. The camera continues to operate normally (recording, events) but no image is
-transmitted or displayed. Turns off to restore the full image.
+screen. The camera's own video goes black, so the Home Assistant stream and anything
+recording it (an NVR, Frigate) show black too. Turning it off restores the image; the
+stream can take about 10 seconds to catch up.
 
 The switch appears only on cameras that report the lens mask setting. It is the
 whole-picture lens mask, not the privacy areas you can draw on the image in the VIGI app.
@@ -387,10 +388,13 @@ camera actually reports.
 | Off | No IR or spotlight — camera image in available light only |
 | Custom | Whatever schedule is configured in the camera's own web UI |
 
-Models with no white LED should show only the four options that don't need one: Auto IR,
-IR Always On, Off and Custom. A C340i owner reports seeing all seven
-([#78](https://github.com/steveAbratt/VIGICam/issues/78)) — if yours does, pick one of those
-four.
+IR-only models show only the options that don't need a white LED: Auto IR, IR Always On,
+Off and Custom (on older firmware, everything but Spotlight Always On and Colour). VIGICam
+recognises them by the "i" at the end of the model number (C330i, C340i), because their
+firmware reports the white-light settings too. Before v0.7.6b4 a C340i showed all seven
+([#78](https://github.com/steveAbratt/VIGICam/issues/78)). If Spotlight or the colour modes
+are missing on a camera that does have a white light, please open an issue with its
+diagnostics.
 
 > **Why the split matters.** On the newer firmware the camera reports *two* night-vision
 > fields: the writable preference and a read-only status saying which emitter is currently

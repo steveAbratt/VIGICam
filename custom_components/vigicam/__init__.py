@@ -48,6 +48,7 @@ from .const import (
     REPAIRS_WRONG_CAMERA,
 )
 from .frigate import detect_frigate_camera
+from .hardware import detect_hardware
 from .coordinator import VIGICoordinator
 from .onvif_events import VIGIOnvifEvents
 from .onvif_port import DEFAULT_ONVIF_PORT, discover_onvif_port
@@ -851,6 +852,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 entry, data={**entry.data, "_has_sd_card": has_sd_card}
             )
 
+    hardware = detect_hardware(coordinator.data or {}, entry.data.get("_has_siren", False))
+    if hardware["siren"] and not entry.data.get("_has_siren"):
+        hass.config_entries.async_update_entry(entry, data={**entry.data, "_has_siren": True})
+
     # Clear any stale SD card repair issue if the card is now present.
     if has_sd_card:
         await _clear_sd_card_repair(hass, entry)
@@ -896,6 +901,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "has_ptz": has_ptz,
         "has_event_capture": has_event_capture,
         "has_sd_card": has_sd_card,
+        "hardware": hardware,
         "has_openapi": has_openapi,
         "has_frigate": frigate_camera is not None,
         "openapi": openapi,

@@ -40,9 +40,10 @@ PRE_NIGHT_VISION_MODES = {
     "custom": "Custom",
 }
 
-# Modes that need a white LED. Models without one (e.g. C340i) offer only the
-# remaining four, so they are filtered out when the camera reports no
-# white-light intensity control.
+# Modes that need a white LED, left out on IR-only models (hardware.py; C330i, C340i).
+# Legacy labels are a guess from their names: no IR-only camera on that firmware is on
+# record.
+LEGACY_NIGHT_VISION_WHITE_LED_MODES = frozenset({"wtl_night_vision", "human_triggered_color"})
 PRE_NIGHT_VISION_WHITE_LED_MODES = frozenset({
     "human_triggered_color",
     "auto_color",
