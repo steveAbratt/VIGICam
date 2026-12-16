@@ -10,6 +10,44 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ---
 
+## [0.7.6b4] - 2026-12-16
+
+> **Privacy Mask switch now appears on most cameras.** It was missing before.
+>
+> **On IR-only cameras (C330i, C340i…) and cameras without a siren, some switches are no
+> longer created.** Home Assistant will list them as "no longer provided". Delete them from
+> the device page, and check no automation or dashboard uses them.
+>
+> Restart Home Assistant after updating.
+
+### Fixed
+
+- **Alarm and white-light controls only appear on cameras with that hardware.** VIGI
+  firmware reports every alarm and white-light setting whatever the camera has, so a C330
+  showed an Alarm Sound switch with no siren, reading on. A C330i or C340i showed a
+  Spotlight and full-colour night vision modes with no white light
+  ([#76](https://github.com/steveAbratt/VIGICam/discussions/76),
+  [#78](https://github.com/steveAbratt/VIGICam/issues/78)).
+  - **Alarm Sound** appears only if the camera answers its speaker settings, the same
+    test the speaker volume and mute controls already use.
+  - **Alarm Light**, **Spotlight** and the white-light **Night Vision** modes are left out
+    on IR-only models, whose model number ends in "i" (C330i, C340i). The camera's own data
+    doesn't say whether it has a white light, so the model name is the only reliable sign.
+  - The master **Alarm** switch is left out when the camera has neither. Its "turn on
+    Alarm Light or Alarm Sound first" check now ignores an output the camera doesn't have.
+
+- **The Privacy Mask switch appears again.** VIGICam asked the camera for its lens mask
+  under the wrong name. The camera refused it, so the switch was quietly left out on
+  most cameras. It now reads and writes the right setting, checked on an InSight S245: the
+  whole picture goes black while it's on
+  ([#120](https://github.com/steveAbratt/VIGICam/issues/120), thanks to @carellerac).
+
+### Docs
+
+- VIGI C330 and C330i added to Tested Cameras, thanks to @BruceTheLoon.
+- Privacy Mask: says when the switch appears, and that it is the whole-picture mask, not the
+  drawn privacy areas.
+
 ## [0.7.6b3] - 2026-11-12
 
 > **If an automation or template checks Last Detection's `detection_type` for

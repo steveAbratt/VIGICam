@@ -267,6 +267,11 @@ Activates the camera's lens mask — the entire camera image is replaced with a 
 screen. The camera continues to operate normally (recording, events) but no image is
 transmitted or displayed. Turns off to restore the full image.
 
+The switch appears only on cameras that report the lens mask setting. It is the
+whole-picture lens mask, not the privacy areas you can draw on the image in the VIGI app.
+Before v0.7.6b4 VIGICam asked for this setting under the wrong name, so the switch was
+missing on most cameras ([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
+
 Useful for scheduled periods when you do not want the camera recording a room
 (bedtime, when trusted people are present, etc.).
 

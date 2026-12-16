@@ -21,6 +21,7 @@ from .const import (
     DOMAIN,
 )
 from .entity import VIGIEntity
+from .hardware import has_siren, has_white_light
 from .openapi import VIGIOpenAPIError
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,7 +65,10 @@ def _alarm_has_output(data: dict, recently_on: set[str]) -> bool:
     if recently_on & {"light_alarm", "sound_alarm"}:
         return True
     alarm = data.get("alarm", {})
-    outputs = [alarm[k] for k in ("light_alarm_enabled", "sound_alarm_enabled") if k in alarm]
+    # Only outputs the camera physically has: a C330 reports its absent siren as "on".
+    keys = [k for k, present in (("light_alarm_enabled", has_white_light(data)),
+                                  ("sound_alarm_enabled", has_siren(data))) if present]
+    outputs = [alarm[k] for k in keys if k in alarm]
     return not outputs or any(v != "off" for v in outputs)
 
 
@@ -183,7 +187,8 @@ SWITCHES: tuple[VIGISwitchDescription, ...] = (
         is_on_fn=lambda d: d.get("alarm", {}).get("enabled") == "on",
         turn_on_fn=lambda api: api.set_alarm(True),
         turn_off_fn=lambda api: api.set_alarm(False),
-        supported_fn=lambda d: bool(d.get("alarm")),
+        # An IR-only camera with no speaker has nothing for the alarm to set off.
+        supported_fn=lambda d: bool(d.get("alarm")) and (has_white_light(d) or has_siren(d)),
         turn_on_guard=(_alarm_has_output, _read_alarm, "alarm_needs_output"),
     ),
     VIGISwitchDescription(
@@ -193,7 +198,7 @@ SWITCHES: tuple[VIGISwitchDescription, ...] = (
         is_on_fn=lambda d: d.get("alarm", {}).get("light_alarm_enabled") == "on",
         turn_on_fn=lambda api: api.set_light_alarm(True),
         turn_off_fn=lambda api: api.set_light_alarm(False),
-        supported_fn=lambda d: "light_alarm_enabled" in d.get("alarm", {}),
+        supported_fn=lambda d: "light_alarm_enabled" in d.get("alarm", {}) and has_white_light(d),
     ),
     VIGISwitchDescription(
         key="sound_alarm",
@@ -202,7 +207,7 @@ SWITCHES: tuple[VIGISwitchDescription, ...] = (
         is_on_fn=lambda d: d.get("alarm", {}).get("sound_alarm_enabled") == "on",
         turn_on_fn=lambda api: api.set_sound_alarm(True),
         turn_off_fn=lambda api: api.set_sound_alarm(False),
-        supported_fn=lambda d: "sound_alarm_enabled" in d.get("alarm", {}),
+        supported_fn=lambda d: "sound_alarm_enabled" in d.get("alarm", {}) and has_siren(d),
     ),
     VIGISwitchDescription(
         key="target_track",
@@ -408,7 +413,8 @@ class VIGISwitch(VIGIEntity, SwitchEntity):
             fresh = await fresh_read_fn(self._entry_data["api"])
         except VIGIError:
             return  # can't tell: send the write rather than refuse wrongly
-        if not allowed_fn(fresh, self._recently_on()):
+        # The fresh read covers only what the guard re-checks; keep the rest for context.
+        if not allowed_fn({**(self.coordinator.data or {}), **fresh}, self._recently_on()):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key=translation_key
             )

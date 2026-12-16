@@ -140,7 +140,9 @@ _POLL_READS: dict[str, tuple[str, str]] = {
     "microphone": ("audio_config", "microphone"),
     "tamper": ("tamper_detection", "tamper_det"),
     "network": ("network", "wan"),
-    "lens_mask": ("lens_mask", "lens_mask"),
+    # The section is lens_mask_info: "lens_mask" is refused (-40106), which left the
+    # Privacy Mask switch out on every camera (#120; S245 and C340 checked).
+    "lens_mask": ("lens_mask", "lens_mask_info"),
     "target_track": ("target_track", "target_track_info"),
     "presets": ("preset", "preset"),
 }
@@ -472,13 +474,13 @@ class VIGICamera:
     # ── Lens mask (privacy) ───────────────────────────────────────────────────
 
     async def get_lens_mask(self) -> dict:
-        resp = await self.get("lens_mask", "lens_mask")
-        return resp.get("lens_mask", resp)
+        resp = await self.get("lens_mask", "lens_mask_info")
+        return resp.get("lens_mask_info", resp)
 
     async def set_lens_mask(self, enabled: bool) -> None:
         await self.set(
             "lens_mask",
-            {"lens_mask": {"enabled": "on" if enabled else "off"}},
+            {"lens_mask_info": {"enabled": "on" if enabled else "off"}},
         )
 
     # ── Alarm ─────────────────────────────────────────────────────────────────
