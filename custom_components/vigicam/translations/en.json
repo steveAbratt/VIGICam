@@ -84,7 +84,7 @@
   },
   "exceptions": {
     "alarm_needs_output": {
-      "message": "Turn on Alarm Light or Alarm Sound first. With both off, the Alarm switch has no effect."
+      "message": "Turn on this camera's Alarm Light or Alarm Sound first (whichever it has). With them off, the Alarm switch has no effect."
     }
   }
 }

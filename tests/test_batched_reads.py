@@ -78,3 +78,11 @@ def test_preset_lists_as_objects_lose_only_presets():
     reply = {"preset": {"preset": {"id": {"a": 1}, "name": {"b": 2}}},
              "led": {"config": {"enabled": "on"}}}
     assert _run(reply, ["presets", "led"])[0] == {"led": {"enabled": "on"}}
+
+
+def test_lens_mask_reads_lens_mask_info():
+    # "lens_mask" as the section is refused (-40106); the camera answers lens_mask_info (#120).
+    got, sent = _run({"lens_mask": {"lens_mask_info": {"enabled": "off"}}, "error_code": 0},
+                     ["lens_mask"])
+    assert sent["lens_mask"] == {"name": "lens_mask_info"}
+    assert got == {"lens_mask": {"enabled": "off"}}
