@@ -101,6 +101,11 @@ class VIGIOpenAPIAuthError(VIGIOpenAPIError):
     pass
 
 
+class VIGIOpenAPIConnectionError(VIGIOpenAPIError):
+    """The camera couldn't be reached, or its reply wasn't JSON. Unlike a rejection, the
+    change may or may not have been applied, so it must not trigger a JSON API retry."""
+
+
 class VIGIOpenAPICallError(VIGIOpenAPIError):
     """A method returned a non-zero errCode — the camera rejected the call."""
 
@@ -199,7 +204,19 @@ class VIGIOpenAPI:
         A rejected call used to return normally, so a write that the firmware refused
         looked like a success — the entity showed the new state and then sprang back on
         the next poll. Pass raise_on_error=False to inspect the reply yourself.
+
+        Network failures, including during login, raise VIGIOpenAPIConnectionError.
         """
+        try:
+            return await self._call(method_name, params, raise_on_error)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+            raise VIGIOpenAPIConnectionError(
+                f"{method_name}: {type(exc).__name__}: {exc}"
+            ) from exc
+
+    async def _call(
+        self, method_name: str, params: dict[str, Any] | None, raise_on_error: bool
+    ) -> dict:
         stok = await self._ensure_stok()
         result = await self._call_raw(stok, method_name, params)
 
@@ -252,13 +269,9 @@ class VIGIOpenAPI:
         body: dict[str, Any] = {"method": method_name}
         if params is not None:
             body["params"] = params
-        try:
-            async with self._session() as s:
-                r = await s.post(url, json=body)
-                return await r.json(content_type=None)
-        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
-            # Wrapped so callers' VIGIOpenAPIError handlers also see timeouts and drops.
-            raise VIGIOpenAPIError(f"{method_name}: {type(exc).__name__}: {exc}") from exc
+        async with self._session() as s:
+            r = await s.post(url, json=body)
+            return await r.json(content_type=None)
 
 
 async def try_openapi(ip: str, username: str, password: str) -> bool:
@@ -289,14 +302,16 @@ async def set_privacy_mask(
     if not (was_on and on and cover != current.get("cover_type")):
         await api.call("setPrivacyMask", {"enabled": "on" if on else "off", **style})
         return
-    await api.call("setPrivacyMask", {"enabled": "off", **style})
     try:
+        await api.call("setPrivacyMask", {"enabled": "off", **style})
         await api.call("setPrivacyMask", {"enabled": "on", **style})
     except VIGIOpenAPIError:
-        # Don't leave the areas uncovered: put the mask back on in its old style.
-        old = {k: current[k] for k in ("cover_type",) if k in current}
+        # Don't leave the areas uncovered.
+        old = {"cover_type": current["cover_type"]} if "cover_type" in current else {}
         try:
             await api.call("setPrivacyMask", {"enabled": "on", **old})
         except VIGIOpenAPIError:
-            _LOGGER.warning("Privacy Mask may be left off: it could not be turned back on")
+            _LOGGER.error(
+                "Privacy Mask on %s may be off: it could not be turned back on", api.host
+            )
         raise

@@ -44,7 +44,6 @@ _COVER_TYPE_IDS = {name: cover for cover, name in _COVER_TYPES.items()}
 PRIVACY_SELECTS: tuple[VIGISelectDescription, ...] = (
     VIGISelectDescription(
         key="privacy_mask_style",
-        name="Privacy Mask Style",
         translation_key="privacy_mask_style",
         icon="mdi:blur",
         options=list(_COVER_TYPE_IDS),
@@ -274,13 +273,19 @@ class VIGISelect(VIGIEntity, SelectEntity):
             await desc.set_fn(self._entry_data["api"], option)
         else:
             openapi = self._entry_data.get("openapi")
-            failed = HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="openapi_write_failed"
-            )
-            if openapi is None:
-                raise failed
             try:
+                if openapi is None:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="openapi_write_failed"
+                    )
                 await desc.set_fn(openapi, option)
             except VIGIOpenAPIError as exc:
-                raise failed from exc
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="openapi_write_failed"
+                ) from exc
+            finally:
+                # Also after a failure, so the Privacy Mask switch shows whether the
+                # mask was left off.
+                await self.coordinator.async_request_refresh()
+            return
         await self.coordinator.async_request_refresh()

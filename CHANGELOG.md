@@ -17,8 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 > **If you use `switch.<camera>_privacy_mask` to blank the camera (added in v0.7.6b4), it
 > now covers only the areas drawn in the VIGI app, and does nothing if none are drawn.**
 > Point those automations and dashboards at the new `switch.<camera>_lens_mask`, which
-> blacks out the whole picture as before. On cameras without OpenAPI the old Privacy Mask
-> entity shows as "no longer provided": delete it once the camera's other entities work.
+> blacks out the whole picture as before. If the old Privacy Mask entity shows as "no
+> longer provided" (cameras without OpenAPI, or whose OpenAPI has no Privacy Mask), delete
+> it once the camera's other entities work.
 
 ### Added
 
