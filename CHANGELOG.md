@@ -28,6 +28,12 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
   ([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
 - The whole-picture mask added in v0.7.6b4 is now the **Lens Mask** switch.
 
+### Fixed
+
+- If the camera can't be reached while you change an OpenAPI setting (Privacy Mask, or
+  Detection Person/Vehicle), you now get a "Couldn't reach the camera" message instead of
+  a raw error. The change may still have gone through, so check again after a few seconds.
+
 ### Docs
 
 - USAGE explains Lens Mask, Privacy Mask and Privacy Mask Style, and lists them under

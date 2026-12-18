@@ -139,6 +139,13 @@ class VIGIOpenAPI:
         )
 
     @staticmethod
+    async def _json_object(r: aiohttp.ClientResponse) -> dict:
+        data = await r.json(content_type=None)
+        if not isinstance(data, dict):
+            raise ValueError(f"reply is not a JSON object: {data!r}")
+        return data
+
+    @staticmethod
     def _sha256(s: str) -> str:
         return hashlib.sha256(s.encode()).hexdigest()
 
@@ -146,7 +153,7 @@ class VIGIOpenAPI:
         """Two-step doAuth. Each step uses a separate TCP connection."""
         async with self._session() as s:
             r1 = await s.post(self._base, json={"method": "doAuth", "params": None})
-            d1 = await r1.json(content_type=None)
+            d1 = await self._json_object(r1)
 
         auth = d1.get("authenticate", {})
         realm = auth.get("realm", "TP-LINK IP-Camera")
@@ -163,7 +170,7 @@ class VIGIOpenAPI:
                 "method": "doAuth",
                 "params": {"nonce": nonce, "response": response},
             })
-            d2 = await r2.json(content_type=None)
+            d2 = await self._json_object(r2)
 
         stok = d2.get("stok")
         if not stok:
@@ -204,8 +211,6 @@ class VIGIOpenAPI:
         A rejected call used to return normally, so a write that the firmware refused
         looked like a success — the entity showed the new state and then sprang back on
         the next poll. Pass raise_on_error=False to inspect the reply yourself.
-
-        Network failures, including during login, raise VIGIOpenAPIConnectionError.
         """
         try:
             return await self._call(method_name, params, raise_on_error)
@@ -271,7 +276,7 @@ class VIGIOpenAPI:
             body["params"] = params
         async with self._session() as s:
             r = await s.post(url, json=body)
-            return await r.json(content_type=None)
+            return await self._json_object(r)
 
 
 async def try_openapi(ip: str, username: str, password: str) -> bool:

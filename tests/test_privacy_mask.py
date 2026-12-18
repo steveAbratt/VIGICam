@@ -2,9 +2,15 @@
 stays on is sent as off, then on (the camera ignores it otherwise)."""
 import asyncio
 
+import aiohttp
 import pytest
 
-from vigicam_pure.openapi import VIGIOpenAPIError, set_privacy_mask
+from vigicam_pure.openapi import (
+    VIGIOpenAPI,
+    VIGIOpenAPIConnectionError,
+    VIGIOpenAPIError,
+    set_privacy_mask,
+)
 
 
 class FakeOpenAPI:
@@ -76,10 +82,6 @@ def test_no_cover_type_reported_is_not_invented():
 
 @pytest.mark.parametrize("stage", ["login", "request"])
 def test_network_errors_are_connection_errors(stage, monkeypatch):
-    import aiohttp
-
-    from vigicam_pure.openapi import VIGIOpenAPI, VIGIOpenAPIConnectionError
-
     api = VIGIOpenAPI("192.0.2.1", "u", "p")
 
     async def fail(*_args):
@@ -92,3 +94,12 @@ def test_network_errors_are_connection_errors(stage, monkeypatch):
     monkeypatch.setattr(api, "_call_raw", fail)
     with pytest.raises(VIGIOpenAPIConnectionError):
         asyncio.run(api.call("getPrivacyMask"))
+
+
+def test_non_object_reply_is_rejected():
+    class Reply:
+        async def json(self, content_type=None):
+            return None
+
+    with pytest.raises(ValueError):
+        asyncio.run(VIGIOpenAPI._json_object(Reply()))

@@ -305,13 +305,14 @@ effect.
 
 **Privacy Mask Style** chooses how the areas are covered: Black box or Mosaic. The
 camera only changes style when the mask is turned on, so changing it while the mask is on
-turns the mask off and on again, leaving the areas uncovered for a moment. If the camera
-refuses the change, VIGICam tries to put the mask back on in its old style. If you see an
+turns the mask off and on again, leaving the areas uncovered for a moment. If the change
+fails (the camera refuses it or can't be reached), VIGICam tries to put the mask back on in
+its old style. If you see an
 error, wait a few seconds and check the Privacy Mask switch: if it shows off, turn it back
 on.
 
 In automations, use `option: black_box` or `option: mosaic` (not the labels shown in the
-dropdown):
+dropdown). Replace `vigi_c540v` with your camera's name as it appears in its entity IDs:
 
 ```yaml
 action:

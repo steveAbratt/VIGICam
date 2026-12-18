@@ -403,7 +403,11 @@ class VIGISwitch(VIGIEntity, SwitchEntity):
             except VIGIOpenAPIError as exc:
                 # Only a refusal is retried via the JSON API (#93): after a network error
                 # the change may have landed, and the read stays on OpenAPI (#90).
-                if api_fn is None or isinstance(exc, VIGIOpenAPIConnectionError):
+                if isinstance(exc, VIGIOpenAPIConnectionError):
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="openapi_unreachable"
+                    ) from exc
+                if api_fn is None:
                     raise HomeAssistantError(
                         translation_domain=DOMAIN, translation_key="openapi_write_failed"
                     ) from exc

@@ -23,7 +23,7 @@ from .const import (
     PRE_NIGHT_VISION_WHITE_LED_MODES,
 )
 from .entity import VIGIEntity
-from .openapi import VIGIOpenAPIError, set_privacy_mask
+from .openapi import VIGIOpenAPIConnectionError, VIGIOpenAPIError, set_privacy_mask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -273,15 +273,20 @@ class VIGISelect(VIGIEntity, SelectEntity):
             await desc.set_fn(self._entry_data["api"], option)
         else:
             openapi = self._entry_data.get("openapi")
-            try:
-                if openapi is None:
-                    raise HomeAssistantError(
-                        translation_domain=DOMAIN, translation_key="openapi_write_failed"
-                    )
-                await desc.set_fn(openapi, option)
-            except VIGIOpenAPIError as exc:
+            if openapi is None:
                 raise HomeAssistantError(
                     translation_domain=DOMAIN, translation_key="openapi_write_failed"
+                )
+            try:
+                await desc.set_fn(openapi, option)
+            except VIGIOpenAPIError as exc:
+                key = (
+                    "openapi_unreachable"
+                    if isinstance(exc, VIGIOpenAPIConnectionError)
+                    else "openapi_write_failed"
+                )
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key=key
                 ) from exc
             finally:
                 # Also after a failure, so the Privacy Mask switch shows whether the

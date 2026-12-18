@@ -88,6 +88,9 @@
     },
     "openapi_write_failed": {
       "message": "The camera didn't accept the change over OpenAPI. Check that OpenAPI is still turned on in the camera's settings, then try again."
+    },
+    "openapi_unreachable": {
+      "message": "Couldn't reach the camera. The change may or may not have been made: check again in a few seconds."
     }
   },
   "entity": {
