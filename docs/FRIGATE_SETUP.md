@@ -109,7 +109,8 @@ Even with both disabled, VIGICam continues to provide:
 - **Alarm** switches and buttons — Alarm Light and Alarm Sound, trigger the alarm from HA (the master Alarm switch doesn't arm the camera yet, [#79](https://github.com/steveAbratt/VIGICam/issues/79))
 - **Speaker** services (`vigicam.speak`, `vigicam.play_file`) — play audio through the camera
 - **PTZ** controls (PTZ cameras only) — pan/tilt/zoom, presets, patrol automations
-- **Privacy Mask** switch — blank the camera feed on demand
+- **Lens Mask** switch — black out the whole picture on demand; **Privacy Mask** (with
+  OpenAPI) covers the areas drawn in the VIGI app
 - **SD card sensors** — used %, total, free, plus recording duration, oldest recording,
   capacity remaining and video space free with OpenAPI (the **Loop Recording** sensor and the **Last
   Detection** image belong to Detection Events and are removed with it)

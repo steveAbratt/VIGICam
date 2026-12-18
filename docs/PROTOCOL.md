@@ -116,6 +116,12 @@ instead of about twelve). Probed 2026-10-28 on a VIGI C540V and an InSight S245:
   (overlay text 镜头遮蔽中, "lens masked"); after turning it off the stream takes about 10 s
   to return. OpenAPI `getPrivacyMask` (`enabled`, `cover_type`) did not follow it: it is
   the drawn privacy areas, not the lens mask.
+- OpenAPI Privacy Mask (the VIGI app's setting), probed on the S245 on 2026-12-18:
+  `setPrivacyMask {"enabled": "on"|"off", "cover_type": "0"|"1"}` (0 black box, 1 mosaic)
+  takes effect at once. It covers only the areas in `getMaskArea`, returned as
+  `{"region_info_1": {"x_coor", "y_coor", "width", "height"}}` on a 0–10000 scale. A new
+  `cover_type` sent while the mask is on is stored but not drawn; it is applied on the next
+  off-to-on.
 - C540V: 0.33 s for the batch against 2.3 s for the same reads one at a time; S245:
   0.2 s against 1.5 s.
 

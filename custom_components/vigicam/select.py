@@ -9,6 +9,7 @@ from homeassistant.components.select import SelectEntity, SelectEntityDescriptio
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import VIGICamera
@@ -22,6 +23,7 @@ from .const import (
     PRE_NIGHT_VISION_WHITE_LED_MODES,
 )
 from .entity import VIGIEntity
+from .openapi import VIGIOpenAPIConnectionError, VIGIOpenAPIError, set_privacy_mask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -32,6 +34,28 @@ class VIGISelectDescription(SelectEntityDescription):
     value_fn: Callable[[dict], str | None]
     set_fn: Callable[[VIGICamera, str], Any]
     supported_fn: Callable[[dict], bool] = lambda _: True
+    # set_fn is given the OpenAPI client instead of the JSON API one.
+    openapi: bool = False
+
+
+_COVER_TYPES = {"0": "black_box", "1": "mosaic"}
+_COVER_TYPE_IDS = {name: cover for cover, name in _COVER_TYPES.items()}
+
+PRIVACY_SELECTS: tuple[VIGISelectDescription, ...] = (
+    VIGISelectDescription(
+        key="privacy_mask_style",
+        translation_key="privacy_mask_style",
+        icon="mdi:blur",
+        options=list(_COVER_TYPE_IDS),
+        entity_category=EntityCategory.CONFIG,
+        value_fn=lambda d: _COVER_TYPES.get(
+            d.get("openapi_privacy_mask", {}).get("cover_type")
+        ),
+        set_fn=lambda oapi, v: set_privacy_mask(oapi, cover_type=_COVER_TYPE_IDS[v]),
+        supported_fn=lambda d: "cover_type" in d.get("openapi_privacy_mask", {}),
+        openapi=True,
+    ),
+)
 
 
 IMAGE_CONTROL_SELECTS: tuple[VIGISelectDescription, ...] = (
@@ -106,6 +130,12 @@ async def async_setup_entry(
 
     if data["has_ptz"]:
         entities.append(VIGIPTZPresetSelect(coordinator, data))
+
+    entities.extend(
+        VIGISelect(coordinator, data, desc)
+        for desc in PRIVACY_SELECTS
+        if desc.supported_fn(coord_data)
+    )
 
     if entry.options.get(CONF_FEATURE_IMAGE_CONTROLS, DEFAULT_FEATURE_IMAGE_CONTROLS):
         entities.extend(
@@ -238,5 +268,29 @@ class VIGISelect(VIGIEntity, SelectEntity):
         return self.entity_description.value_fn(self.coordinator.data or {})
 
     async def async_select_option(self, option: str) -> None:
-        await self.entity_description.set_fn(self._entry_data["api"], option)
+        desc = self.entity_description
+        if not desc.openapi:
+            await desc.set_fn(self._entry_data["api"], option)
+        else:
+            openapi = self._entry_data.get("openapi")
+            if openapi is None:
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key="openapi_write_failed"
+                )
+            try:
+                await desc.set_fn(openapi, option)
+            except VIGIOpenAPIError as exc:
+                key = (
+                    "openapi_unreachable"
+                    if isinstance(exc, VIGIOpenAPIConnectionError)
+                    else "openapi_write_failed"
+                )
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN, translation_key=key
+                ) from exc
+            finally:
+                # Also after a failure, so the Privacy Mask switch shows whether the
+                # mask was left off.
+                await self.coordinator.async_request_refresh()
+            return
         await self.coordinator.async_request_refresh()

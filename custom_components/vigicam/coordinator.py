@@ -161,7 +161,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
             async def safe_openapi(key: str, method: str) -> None:
                 try:
                     raw = await self.openapi.call(method)
-                    results[key] = raw.get("result", {})
+                    results[key] = raw.get("result") or {}
                 except Exception as exc:  # noqa: BLE001
                     # Includes VIGIOpenAPIAuthError: stok failures are often transient, and
                     # reauth only validates the JSON API. Escalating this was tried in a b5
@@ -173,6 +173,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await safe_openapi("openapi_device", "getDeviceStatus")
             await safe_openapi("openapi_people", "getPeopleDetectionSwitch")
             await safe_openapi("openapi_vehicle", "getVehicleDetectionSwitch")
+            await safe_openapi("openapi_privacy_mask", "getPrivacyMask")
 
         # Only from a read that answered; a failed read must not look like a missing card.
         if "storage" in answered:

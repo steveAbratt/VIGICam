@@ -130,6 +130,8 @@ services that are not available over ONVIF.
 | SD Card Record Capacity Remaining sensor (diagnostic) | ✓ |
 | SD Card Video Space Free sensor (diagnostic) | ✓ |
 | Uptime diagnostic sensor | ✓ |
+| Privacy Mask switch | ✓ |
+| Privacy Mask Style select | ✓ |
 | `vigicam.ptz_move_to` service | ✓ |
 | `vigicam.ptz_save_preset` service | ✓ |
 | `vigicam.ptz_delete_preset` service | ✓ |
@@ -267,26 +269,22 @@ you don't want a visible indicator that a camera is active.
 > without having the hardware. There is no capability flag that distinguishes them, so on
 > those cameras the switch is harmless but does nothing observable.
 
-### Privacy Mask
+### Lens Mask
 
-Activates the camera's lens mask — the entire camera image is replaced with a black
-screen. The camera's own video goes black, so Home Assistant's picture does too (checked
-on an S245), and an NVR or Frigate recording the stream should record black as well. Turning it off
-restores the image; the stream can take about 10 seconds to catch up.
+Blacks out the camera's whole picture. The camera's own video goes black, so Home
+Assistant's picture does too (checked on an S245), and an NVR or Frigate recording the
+stream should record black as well. Turning it off restores the image; the stream can take
+about 10 seconds to catch up.
 
-The switch appears only on cameras that report the lens mask setting. It is the
-whole-picture lens mask, not the privacy areas you can draw on the image in the VIGI app.
-Before v0.7.6b4 VIGICam asked for this setting under the wrong name, so the switch was
-missing on most cameras ([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
-
-Useful for scheduled periods when you do not want the camera recording a room
-(bedtime, when trusted people are present, etc.).
+The VIGI app has no control for this setting, so it can only be switched from Home
+Assistant. It appears only on cameras that report it
+([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
 
 #### Example: blank the camera when the household is home
 
 ```yaml
 automation:
-  alias: "Privacy mode when someone arrives home"
+  alias: "Lens mask when someone arrives home"
   trigger:
     - platform: state
       entity_id: person.your_name
@@ -294,8 +292,41 @@ automation:
   action:
     - action: switch.turn_on
       target:
-        entity_id: switch.vigi_c540v_privacy_mask
+        entity_id: switch.vigi_c540v_lens_mask
 ```
+
+### Privacy Mask and Privacy Mask Style *(cameras with OpenAPI)*
+
+**Privacy Mask** is the same setting as Privacy Mask in the VIGI app and the camera's web
+page: it covers only the areas drawn there. Draw the areas in the app or web page first
+(on the web page, turn Privacy Mask on, draw, and press Apply); the switch then turns them
+on and off straight away, with no Apply step. With no areas drawn it has no visible
+effect.
+
+**Privacy Mask Style** chooses how the areas are covered: Black box or Mosaic. The
+camera only changes style when the mask is turned on, so changing it while the mask is on
+turns the mask off and on again, leaving the areas uncovered for a moment. If the change
+fails (the camera refuses it or can't be reached), VIGICam tries to put the mask back on in
+its old style. If you see an
+error, wait a few seconds and check the Privacy Mask switch: if it shows off, turn it back
+on.
+
+In automations, use `option: black_box` or `option: mosaic` (not the labels shown in the
+dropdown). Replace `vigi_c540v` with your camera's name as it appears in its entity IDs:
+
+```yaml
+action:
+  - action: select.select_option
+    target:
+      entity_id: select.vigi_c540v_privacy_mask_style
+    data:
+      option: mosaic
+  - action: switch.turn_on
+    target:
+      entity_id: switch.vigi_c540v_privacy_mask
+```
+
+Both need OpenAPI turned on in the camera; without it they aren't created.
 
 ### Target Tracking *(cameras that support it)*
 

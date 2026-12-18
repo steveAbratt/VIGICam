@@ -101,6 +101,11 @@ class VIGIOpenAPIAuthError(VIGIOpenAPIError):
     pass
 
 
+class VIGIOpenAPIConnectionError(VIGIOpenAPIError):
+    """The camera couldn't be reached, or its reply wasn't JSON. Unlike a rejection, the
+    change may or may not have been applied, so it must not trigger a JSON API retry."""
+
+
 class VIGIOpenAPICallError(VIGIOpenAPIError):
     """A method returned a non-zero errCode — the camera rejected the call."""
 
@@ -134,6 +139,13 @@ class VIGIOpenAPI:
         )
 
     @staticmethod
+    async def _json_object(r: aiohttp.ClientResponse) -> dict:
+        data = await r.json(content_type=None)
+        if not isinstance(data, dict):
+            raise ValueError(f"reply is not a JSON object: {data!r}")
+        return data
+
+    @staticmethod
     def _sha256(s: str) -> str:
         return hashlib.sha256(s.encode()).hexdigest()
 
@@ -141,7 +153,7 @@ class VIGIOpenAPI:
         """Two-step doAuth. Each step uses a separate TCP connection."""
         async with self._session() as s:
             r1 = await s.post(self._base, json={"method": "doAuth", "params": None})
-            d1 = await r1.json(content_type=None)
+            d1 = await self._json_object(r1)
 
         auth = d1.get("authenticate", {})
         realm = auth.get("realm", "TP-LINK IP-Camera")
@@ -158,7 +170,7 @@ class VIGIOpenAPI:
                 "method": "doAuth",
                 "params": {"nonce": nonce, "response": response},
             })
-            d2 = await r2.json(content_type=None)
+            d2 = await self._json_object(r2)
 
         stok = d2.get("stok")
         if not stok:
@@ -200,6 +212,16 @@ class VIGIOpenAPI:
         looked like a success — the entity showed the new state and then sprang back on
         the next poll. Pass raise_on_error=False to inspect the reply yourself.
         """
+        try:
+            return await self._call(method_name, params, raise_on_error)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+            raise VIGIOpenAPIConnectionError(
+                f"{method_name}: {type(exc).__name__}: {exc}"
+            ) from exc
+
+    async def _call(
+        self, method_name: str, params: dict[str, Any] | None, raise_on_error: bool
+    ) -> dict:
         stok = await self._ensure_stok()
         result = await self._call_raw(stok, method_name, params)
 
@@ -254,7 +276,7 @@ class VIGIOpenAPI:
             body["params"] = params
         async with self._session() as s:
             r = await s.post(url, json=body)
-            return await r.json(content_type=None)
+            return await self._json_object(r)
 
 
 async def try_openapi(ip: str, username: str, password: str) -> bool:
@@ -266,3 +288,35 @@ async def try_openapi(ip: str, username: str, password: str) -> bool:
     except Exception as exc:
         _LOGGER.debug("OpenAPI probe failed for %s: %s", ip, exc)
         return False
+
+
+async def set_privacy_mask(
+    api: VIGIOpenAPI, *, enabled: bool | None = None, cover_type: str | None = None
+) -> None:
+    """Change the VIGI app's Privacy Mask (the drawn areas), keeping whatever isn't given.
+
+    The camera ignores a new cover_type while the mask is on (an S245 kept drawing black
+    boxes when sent mosaic), and only applies it on the next off-to-on, so a style change
+    on a mask that stays on is sent as off, then on.
+    """
+    current = (await api.call("getPrivacyMask")).get("result") or {}
+    was_on = current.get("enabled") == "on"
+    on = was_on if enabled is None else enabled
+    cover = current.get("cover_type") if cover_type is None else cover_type
+    style = {} if cover is None else {"cover_type": cover}
+    if not (was_on and on and cover != current.get("cover_type")):
+        await api.call("setPrivacyMask", {"enabled": "on" if on else "off", **style})
+        return
+    try:
+        await api.call("setPrivacyMask", {"enabled": "off", **style})
+        await api.call("setPrivacyMask", {"enabled": "on", **style})
+    except VIGIOpenAPIError:
+        # Don't leave the areas uncovered.
+        old = {"cover_type": current["cover_type"]} if "cover_type" in current else {}
+        try:
+            await api.call("setPrivacyMask", {"enabled": "on", **old})
+        except VIGIOpenAPIError:
+            _LOGGER.error(
+                "Privacy Mask on %s may be off: it could not be turned back on", api.host
+            )
+        raise
