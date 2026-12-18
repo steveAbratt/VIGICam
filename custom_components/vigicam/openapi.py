@@ -266,3 +266,21 @@ async def try_openapi(ip: str, username: str, password: str) -> bool:
     except Exception as exc:
         _LOGGER.debug("OpenAPI probe failed for %s: %s", ip, exc)
         return False
+
+
+async def set_privacy_mask(
+    api: VIGIOpenAPI, *, enabled: bool | None = None, cover_type: str | None = None
+) -> None:
+    """Change the VIGI app's Privacy Mask (the drawn areas), keeping whatever isn't given.
+
+    The camera ignores a new cover_type while the mask is on (an S245 kept drawing black
+    boxes when sent mosaic), and only applies it on the next off-to-on, so a style change
+    on a mask that stays on is sent as off, then on.
+    """
+    current = (await api.call("getPrivacyMask")).get("result") or {}
+    was_on = current.get("enabled") == "on"
+    on = was_on if enabled is None else enabled
+    cover = current.get("cover_type", "0") if cover_type is None else cover_type
+    if was_on and on and cover != current.get("cover_type"):
+        await api.call("setPrivacyMask", {"enabled": "off", "cover_type": cover})
+    await api.call("setPrivacyMask", {"enabled": "on" if on else "off", "cover_type": cover})

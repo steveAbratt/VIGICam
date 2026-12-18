@@ -10,7 +10,7 @@ from homeassistant.components.switch import SwitchEntity, SwitchEntityDescriptio
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import VIGICamera, VIGIError
@@ -22,7 +22,7 @@ from .const import (
 )
 from .entity import VIGIEntity
 from .hardware import alarm_has_output, hardware_allows
-from .openapi import VIGIOpenAPIError
+from .openapi import VIGIOpenAPIError, set_privacy_mask
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,8 +30,9 @@ _LOGGER = logging.getLogger(__name__)
 @dataclass(frozen=True, kw_only=True)
 class VIGISwitchDescription(SwitchEntityDescription):
     is_on_fn: Callable[[dict], bool | None]
-    turn_on_fn: Callable[[VIGICamera], Any]
-    turn_off_fn: Callable[[VIGICamera], Any]
+    # None for settings that only exist on OpenAPI.
+    turn_on_fn: Callable[[VIGICamera], Any] | None
+    turn_off_fn: Callable[[VIGICamera], Any] | None
     # Return False if the camera doesn't support this feature (field absent from data)
     supported_fn: Callable[[dict], bool] = lambda _: True
     # Optional OpenAPI handlers — preferred over the JSON API, but only when the state is
@@ -263,14 +264,28 @@ IMAGE_CONTROL_SWITCHES: tuple[VIGISwitchDescription, ...] = (
 )
 
 PRIVACY_SWITCHES: tuple[VIGISwitchDescription, ...] = (
+    # Blacks out the whole picture; the VIGI app has no control for it (#120).
     VIGISwitchDescription(
-        key="privacy_mask",
-        name="Privacy Mask",
-        icon="mdi:eye-off",
+        key="lens_mask",
+        name="Lens Mask",
+        icon="mdi:camera-off",
         is_on_fn=lambda d: d.get("lens_mask", {}).get("enabled") == "on",
         turn_on_fn=lambda api: api.set_lens_mask(True),
         turn_off_fn=lambda api: api.set_lens_mask(False),
         supported_fn=lambda d: bool(d.get("lens_mask")),
+    ),
+    # The VIGI app's Privacy Mask: covers only the areas drawn in the app (#120).
+    VIGISwitchDescription(
+        key="privacy_mask",
+        name="Privacy Mask",
+        icon="mdi:eye-off",
+        is_on_fn=lambda d: d.get("openapi_privacy_mask", {}).get("enabled") == "on",
+        turn_on_fn=None,
+        turn_off_fn=None,
+        supported_fn=lambda d: "enabled" in d.get("openapi_privacy_mask", {}),
+        openapi_turn_on_fn=lambda oapi, _cur: set_privacy_mask(oapi, enabled=True),
+        openapi_turn_off_fn=lambda oapi, _cur: set_privacy_mask(oapi, enabled=False),
+        openapi_data_key="openapi_privacy_mask",
     ),
 )
 
@@ -362,7 +377,7 @@ class VIGISwitch(VIGIEntity, SwitchEntity):
     async def _write(
         self,
         openapi_fn: Callable[[Any, dict], Any] | None,
-        api_fn: Callable[[VIGICamera], Any],
+        api_fn: Callable[[VIGICamera], Any] | None,
     ) -> None:
         """Write via OpenAPI when it is the authority, falling back to the JSON API.
 
@@ -381,10 +396,18 @@ class VIGISwitch(VIGIEntity, SwitchEntity):
                 await openapi_fn(openapi, current)
                 return
             except VIGIOpenAPIError as exc:
+                if api_fn is None:
+                    raise HomeAssistantError(
+                        translation_domain=DOMAIN, translation_key="openapi_write_failed"
+                    ) from exc
                 _LOGGER.warning(
                     "%s: OpenAPI write failed (%s) — retrying via the JSON API",
                     self.entity_id, exc,
                 )
+        if api_fn is None:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="openapi_write_failed"
+            )
         await api_fn(self._entry_data["api"])
 
     def _recently_on(self) -> set[str]:

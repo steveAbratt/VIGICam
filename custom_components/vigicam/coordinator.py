@@ -173,6 +173,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await safe_openapi("openapi_device", "getDeviceStatus")
             await safe_openapi("openapi_people", "getPeopleDetectionSwitch")
             await safe_openapi("openapi_vehicle", "getVehicleDetectionSwitch")
+            await safe_openapi("openapi_privacy_mask", "getPrivacyMask")
 
         # Only from a read that answered; a failed read must not look like a missing card.
         if "storage" in answered:

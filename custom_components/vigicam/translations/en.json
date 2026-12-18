@@ -85,6 +85,9 @@
   "exceptions": {
     "alarm_needs_output": {
       "message": "Turn on this camera's Alarm Light or Alarm Sound first (whichever it has). With them off, the Alarm switch has no effect."
+    },
+    "openapi_write_failed": {
+      "message": "The camera didn't accept the change over OpenAPI. Check that OpenAPI is still turned on in the camera's settings, then try again."
     }
   }
 }

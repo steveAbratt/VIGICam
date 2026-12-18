@@ -10,6 +10,31 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ---
 
+## [0.7.6b5] - 2026-12-18
+
+> **Restart Home Assistant after updating.**
+>
+> **The v0.7.6b4 "Privacy Mask" switch is now Lens Mask**, a new entity: it blacks out the
+> whole picture and has no control in the VIGI app. The **Privacy Mask** switch now
+> controls the VIGI app's own Privacy Mask, which covers only the areas drawn in the app.
+> If an automation or dashboard used the b4 Privacy Mask to blank the camera, point it at
+> the new Lens Mask switch instead.
+
+### Added
+
+- **Privacy Mask** switch for the VIGI app's Privacy Mask, and a **Privacy Mask Style**
+  dropdown (black box or mosaic). They need OpenAPI turned on in the camera
+  ([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
+
+### Changed
+
+- The whole-picture mask added in v0.7.6b4 is now the **Lens Mask** switch.
+
+### Docs
+
+- USAGE explains Lens Mask, Privacy Mask and Privacy Mask Style; PROTOCOL records the
+  OpenAPI Privacy Mask findings.
+
 ## [0.7.6b4] - 2026-12-16
 
 > **Restart Home Assistant after updating.** Once each camera is back online and its other
