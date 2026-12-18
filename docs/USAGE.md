@@ -130,6 +130,8 @@ services that are not available over ONVIF.
 | SD Card Record Capacity Remaining sensor (diagnostic) | ✓ |
 | SD Card Video Space Free sensor (diagnostic) | ✓ |
 | Uptime diagnostic sensor | ✓ |
+| Privacy Mask switch | ✓ |
+| Privacy Mask Style select | ✓ |
 | `vigicam.ptz_move_to` service | ✓ |
 | `vigicam.ptz_save_preset` service | ✓ |
 | `vigicam.ptz_delete_preset` service | ✓ |
@@ -275,9 +277,8 @@ stream should record black as well. Turning it off restores the image; the strea
 about 10 seconds to catch up.
 
 The VIGI app has no control for this setting, so it can only be switched from Home
-Assistant. It appears only on cameras that report it. Before v0.7.6b4 VIGICam asked for it
-under the wrong name, so it was missing on most cameras, and v0.7.6b4 called it "Privacy
-Mask" ([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
+Assistant. It appears only on cameras that report it
+([#120](https://github.com/steveAbratt/VIGICam/issues/120)).
 
 #### Example: blank the camera when the household is home
 
@@ -302,9 +303,11 @@ page: it covers only the areas drawn there. Draw the areas in the app or web pag
 on and off straight away, with no Apply step. With no areas drawn it has no visible
 effect.
 
-**Privacy Mask Style** chooses how the areas are covered: `black_box` or `mosaic`. The
+**Privacy Mask Style** chooses how the areas are covered: Black box or Mosaic. The
 camera only changes style when the mask is turned on, so changing it while the mask is on
-turns the mask off and on again, leaving the areas uncovered for a moment.
+turns the mask off and on again, leaving the areas uncovered for a moment. If the camera
+refuses the change, VIGICam puts the mask back on in its old style; if you see an error,
+check the Privacy Mask switch is still on.
 
 Both need OpenAPI turned on in the camera; without it they aren't created.
 

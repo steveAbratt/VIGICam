@@ -45,6 +45,7 @@ PRIVACY_SELECTS: tuple[VIGISelectDescription, ...] = (
     VIGISelectDescription(
         key="privacy_mask_style",
         name="Privacy Mask Style",
+        translation_key="privacy_mask_style",
         icon="mdi:blur",
         options=list(_COVER_TYPE_IDS),
         entity_category=EntityCategory.CONFIG,
@@ -273,12 +274,13 @@ class VIGISelect(VIGIEntity, SelectEntity):
             await desc.set_fn(self._entry_data["api"], option)
         else:
             openapi = self._entry_data.get("openapi")
+            failed = HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="openapi_write_failed"
+            )
+            if openapi is None:
+                raise failed
             try:
-                if openapi is None:
-                    raise VIGIOpenAPIError("OpenAPI client not available")
                 await desc.set_fn(openapi, option)
             except VIGIOpenAPIError as exc:
-                raise HomeAssistantError(
-                    translation_domain=DOMAIN, translation_key="openapi_write_failed"
-                ) from exc
+                raise failed from exc
         await self.coordinator.async_request_refresh()

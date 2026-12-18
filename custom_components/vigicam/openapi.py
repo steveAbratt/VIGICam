@@ -252,9 +252,13 @@ class VIGIOpenAPI:
         body: dict[str, Any] = {"method": method_name}
         if params is not None:
             body["params"] = params
-        async with self._session() as s:
-            r = await s.post(url, json=body)
-            return await r.json(content_type=None)
+        try:
+            async with self._session() as s:
+                r = await s.post(url, json=body)
+                return await r.json(content_type=None)
+        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
+            # Wrapped so callers' VIGIOpenAPIError handlers also see timeouts and drops.
+            raise VIGIOpenAPIError(f"{method_name}: {type(exc).__name__}: {exc}") from exc
 
 
 async def try_openapi(ip: str, username: str, password: str) -> bool:
@@ -280,7 +284,19 @@ async def set_privacy_mask(
     current = (await api.call("getPrivacyMask")).get("result") or {}
     was_on = current.get("enabled") == "on"
     on = was_on if enabled is None else enabled
-    cover = current.get("cover_type", "0") if cover_type is None else cover_type
-    if was_on and on and cover != current.get("cover_type"):
-        await api.call("setPrivacyMask", {"enabled": "off", "cover_type": cover})
-    await api.call("setPrivacyMask", {"enabled": "on" if on else "off", "cover_type": cover})
+    cover = current.get("cover_type") if cover_type is None else cover_type
+    style = {} if cover is None else {"cover_type": cover}
+    if not (was_on and on and cover != current.get("cover_type")):
+        await api.call("setPrivacyMask", {"enabled": "on" if on else "off", **style})
+        return
+    await api.call("setPrivacyMask", {"enabled": "off", **style})
+    try:
+        await api.call("setPrivacyMask", {"enabled": "on", **style})
+    except VIGIOpenAPIError:
+        # Don't leave the areas uncovered: put the mask back on in its old style.
+        old = {k: current[k] for k in ("cover_type",) if k in current}
+        try:
+            await api.call("setPrivacyMask", {"enabled": "on", **old})
+        except VIGIOpenAPIError:
+            _LOGGER.warning("Privacy Mask may be left off: it could not be turned back on")
+        raise

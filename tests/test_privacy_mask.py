@@ -4,19 +4,24 @@ import asyncio
 
 import pytest
 
-from vigicam_pure.openapi import set_privacy_mask
+from vigicam_pure.openapi import VIGIOpenAPIError, set_privacy_mask
 
 
 class FakeOpenAPI:
-    def __init__(self, enabled, cover_type):
-        self.state = {"enabled": enabled, "cover_type": cover_type}
+    def __init__(self, enabled, cover_type, fail_on=()):
+        self.state = {"enabled": enabled}
+        if cover_type is not None:
+            self.state["cover_type"] = cover_type
         self.sets = []
+        self.fail_on = set(fail_on)  # 1-based numbers of setPrivacyMask calls that fail
 
     async def call(self, method, params=None):
         if method == "getPrivacyMask":
             return {"method": method, "result": dict(self.state), "errCode": 0}
         assert method == "setPrivacyMask"
         self.sets.append(params)
+        if len(self.sets) in self.fail_on:
+            raise VIGIOpenAPIError("refused")
         self.state = dict(params)
         return {"method": method, "errCode": 0}
 
@@ -39,3 +44,21 @@ def test_set_privacy_mask(start, kwargs, sent):
     api = FakeOpenAPI(*start)
     asyncio.run(set_privacy_mask(api, **kwargs))
     assert [(p["enabled"], p["cover_type"]) for p in api.sets] == sent
+
+
+def sent(api):
+    return [(p["enabled"], p.get("cover_type")) for p in api.sets]
+
+
+def test_failed_style_change_puts_the_mask_back_on():
+    api = FakeOpenAPI("on", "0", fail_on={2})
+    with pytest.raises(VIGIOpenAPIError):
+        asyncio.run(set_privacy_mask(api, cover_type="1"))
+    assert sent(api) == [("off", "1"), ("on", "1"), ("on", "0")]
+    assert api.state == {"enabled": "on", "cover_type": "0"}
+
+
+def test_no_cover_type_reported_is_not_invented():
+    api = FakeOpenAPI("off", None)
+    asyncio.run(set_privacy_mask(api, enabled=True))
+    assert api.sets == [{"enabled": "on"}]

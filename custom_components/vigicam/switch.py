@@ -279,7 +279,12 @@ PRIVACY_SWITCHES: tuple[VIGISwitchDescription, ...] = (
         key="privacy_mask",
         name="Privacy Mask",
         icon="mdi:eye-off",
-        is_on_fn=lambda d: d.get("openapi_privacy_mask", {}).get("enabled") == "on",
+        # Unknown, not "off", when the read failed: this is a privacy control.
+        is_on_fn=lambda d: (
+            d["openapi_privacy_mask"].get("enabled") == "on"
+            if d.get("openapi_privacy_mask")
+            else None
+        ),
         turn_on_fn=None,
         turn_off_fn=None,
         supported_fn=lambda d: "enabled" in d.get("openapi_privacy_mask", {}),
