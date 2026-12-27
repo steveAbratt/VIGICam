@@ -37,7 +37,7 @@ _BATCH_REFUSALS_ALLOWED = 3
 
 _POLL_KEYS = (
     "device_info", "motion", "image_switch", "image_common", "alarm", "led", "speaker",
-    "microphone", "storage", "tamper", "network", "lens_mask",
+    "microphone", "storage", "tamper", "network", "lens_mask", "push",
 )
 
 
@@ -309,6 +309,7 @@ class VIGICoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await safe_get("tamper", self.camera.get_tamper())
         await safe_get("network", self.camera.get_network())
         await safe_get("lens_mask", self.camera.get_lens_mask())
+        await safe_get("push", self.camera.get_push())
 
         if self.has_ptz:
             # Refresh periodically, not just once: presets added or renamed in the camera's

@@ -144,6 +144,7 @@ _POLL_READS: dict[str, tuple[str, str]] = {
     "lens_mask": ("lens_mask", "lens_mask_info"),
     "target_track": ("target_track", "target_track_info"),
     "presets": ("preset", "preset"),
+    "push": ("msg_push", "chn1_msg_push_info"),
 }
 
 
@@ -480,6 +481,23 @@ class VIGICamera:
         await self.set(
             "lens_mask",
             {"lens_mask_info": {"enabled": "on" if enabled else "off"}},
+        )
+
+    # ── Push notifications (VIGI app) ─────────────────────────────────────────
+
+    async def get_push(self) -> dict:
+        resp = await self.get("msg_push", "chn1_msg_push_info")
+        return resp.get("chn1_msg_push_info", resp)
+
+    async def set_push(self, enabled: bool) -> None:
+        """The camera's master switch for push notifications to the VIGI app.
+
+        Detection, recording and the ONVIF events Home Assistant reads carry on;
+        only the app's notifications stop.
+        """
+        await self.set(
+            "msg_push",
+            {"chn1_msg_push_info": {"enabled": "on" if enabled else "off"}},
         )
 
     # ── Alarm ─────────────────────────────────────────────────────────────────
