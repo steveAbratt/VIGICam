@@ -86,3 +86,29 @@ def test_lens_mask_reads_lens_mask_info():
                      ["lens_mask"])
     assert sent["lens_mask"] == {"name": "lens_mask_info"}
     assert got == {"lens_mask": {"enabled": "off"}}
+
+
+def test_push_reads_chn1_msg_push_info():
+    # Reply shape from a C540 on firmware 2.2.3.
+    got, sent = _run({"msg_push": {"chn1_msg_push_info": {"enabled": "off", "image_enabled": "off"}},
+                      "error_code": 0}, ["push"])
+    assert sent["msg_push"] == {"name": "chn1_msg_push_info"}
+    assert got == {"push": {"enabled": "off", "image_enabled": "off"}}
+
+
+def test_set_push_sends_only_the_master_switch():
+    # image_enabled (snapshots in the notification) is left as the user set it.
+    cam = VIGICamera("192.0.2.1", "admin", "pw")
+    sent: list[dict] = []
+
+    async def fake_request(body: dict) -> dict:
+        sent.append(body)
+        return {"error_code": 0}
+
+    cam._request = fake_request
+    asyncio.run(cam.set_push(False))
+    asyncio.run(cam.set_push(True))
+    assert sent == [
+        {"method": "set", "msg_push": {"chn1_msg_push_info": {"enabled": "off"}}},
+        {"method": "set", "msg_push": {"chn1_msg_push_info": {"enabled": "on"}}},
+    ]

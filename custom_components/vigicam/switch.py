@@ -265,6 +265,17 @@ IMAGE_CONTROL_SWITCHES: tuple[VIGISwitchDescription, ...] = (
 
 PRIVACY_SWITCHES: tuple[VIGISwitchDescription, ...] = (
     # Blacks out the whole picture; the VIGI app has no control for it (#120).
+    # The camera's master switch for VIGI app notifications (msg_push). Off stops every
+    # app notification; detection and the ONVIF events Home Assistant reads carry on.
+    VIGISwitchDescription(
+        key="push",
+        name="Push Notifications",
+        icon="mdi:cellphone-message",
+        is_on_fn=lambda d: d.get("push", {}).get("enabled") == "on",
+        turn_on_fn=lambda api: api.set_push(True),
+        turn_off_fn=lambda api: api.set_push(False),
+        supported_fn=lambda d: "enabled" in d.get("push", {}),
+    ),
     VIGISwitchDescription(
         key="lens_mask",
         name="Lens Mask",

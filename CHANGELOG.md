@@ -10,6 +10,15 @@ Versions follow [Semantic Versioning](https://semver.org/): MAJOR.MINOR.PATCH.
 
 ---
 
+## [Unreleased]
+
+### Added
+
+- **Push Notifications** switch: the camera's master switch for VIGI app notifications.
+  Off stops the app's notifications from that camera; detection, recording and the
+  Home Assistant detection sensors carry on. It appears only on cameras that report the
+  setting (seen on a C540).
+
 ## [0.7.6b5] - 2026-12-18
 
 > **Restart Home Assistant after updating.**

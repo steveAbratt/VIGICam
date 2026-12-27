@@ -253,6 +253,32 @@ recordings or the live stream.
 > being on. The two look inverted side by side; they are not. If you want "audio is working"
 > semantics in a dashboard, use a template switch rather than expecting this one to flip.
 
+### Push Notifications
+
+The camera's master switch for notifications to the VIGI app. Off stops every app
+notification from this camera; detection, recording and the detection sensors in Home
+Assistant carry on (checked on a C540 on firmware 2.2.3: Line Crossing and Motion still
+reached Home Assistant with it off). Each detection type's own **Processing Mode → Push
+Notifications** box is a different setting: VIGICam doesn't change those, and turning one
+of them off does stop that type's sensor (see [OpenAPI](#openapi--unlocking-additional-sensors)).
+
+It appears only on cameras that report the setting.
+
+#### Example: app notifications only when nobody is home
+
+```yaml
+automation:
+  alias: "VIGI app notifications when the house is empty"
+  trigger:
+    - platform: state
+      entity_id: zone.home
+  action:
+    - action: >-
+        switch.turn_{{ 'off' if states('zone.home') | int(0) > 0 else 'on' }}
+      target:
+        entity_id: switch.front_camera_push_notifications
+```
+
 ### Speaker Mute
 
 Silences the camera's speaker output. **On = muted**, as above. This overrides all other
